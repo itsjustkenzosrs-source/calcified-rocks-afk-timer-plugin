@@ -33,6 +33,9 @@ import net.runelite.client.ui.overlay.OverlayManager;
 public class CalcifiedRocksPlugin extends Plugin
 {
     private static final int CAM_TORUM_REGION = 6037;
+    private static final int CALCIFIED_ROCK_TIMER_TICKS = 117;
+
+private final Map<WorldPoint, Integer> rockTimers = new HashMap<>();
     private static final int ROCK_TIMER_TICKS = 117;
     private static final int WATER_EVENT_TICKS = 50;
 
