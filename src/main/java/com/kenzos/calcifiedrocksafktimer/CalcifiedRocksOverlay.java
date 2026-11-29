@@ -28,7 +28,9 @@ public class CalcifiedRocksOverlay extends Overlay
     private final Client client;
     private final CalcifiedRocksPlugin plugin;
     private final CalcifiedRocksConfig config;
-private boolean mouseOverClient;
+
+    private boolean mouseOverClient;
+
     @Inject
     public CalcifiedRocksOverlay(
         Client client,
@@ -47,10 +49,6 @@ private boolean mouseOverClient;
     @Override
     public Dimension render(Graphics2D graphics)
     {
-            if (config.hideOnHover() && mouseOverClient)
-{
-    return null;
-}
         Player player = client.getLocalPlayer();
 
         if (player == null)
@@ -61,6 +59,25 @@ private boolean mouseOverClient;
         WorldPoint location = player.getWorldLocation();
 
         if (location == null || location.getRegionID() != CAM_TORUM_REGION)
+        {
+            return null;
+        }
+
+        boolean hiddenByHover =
+            config.hideOnHover() && mouseOverClient;
+
+        boolean showMiningOverlay =
+            config.miningOverlay() &&
+            plugin.isActivelyMining() &&
+            isNearCalcifiedRock(location) &&
+            !hiddenByHover;
+
+        boolean showWaterAlert =
+            config.waterOverlay() &&
+            plugin.isWaterEventActive() &&
+            !hiddenByHover;
+
+        if (!showMiningOverlay && !showWaterAlert)
         {
             return null;
         }
@@ -82,19 +99,25 @@ private boolean mouseOverClient;
                 RenderingHints.VALUE_ANTIALIAS_ON
             );
 
-            int opacity = Math.max(10, Math.min(85, config.overlayOpacity()));
+            if (showMiningOverlay)
+            {
+                int opacity = Math.max(
+                    10,
+                    Math.min(85, config.overlayOpacity())
+                );
 
-            g.setComposite(AlphaComposite.getInstance(
-                AlphaComposite.SRC_OVER,
-                opacity / 100.0f
-            ));
+                g.setComposite(AlphaComposite.getInstance(
+                    AlphaComposite.SRC_OVER,
+                    opacity / 100.0f
+                ));
 
-            g.setColor(DARK_OVERLAY);
-            g.fillRect(0, 0, width, height);
+                g.setColor(DARK_OVERLAY);
+                g.fillRect(0, 0, width, height);
 
-            g.setComposite(AlphaComposite.SrcOver);
+                g.setComposite(AlphaComposite.SrcOver);
+            }
 
-            if (plugin.isWaterEventActive())
+            if (showWaterAlert)
             {
                 drawWaterAlert(g, width, height);
             }
@@ -105,6 +128,22 @@ private boolean mouseOverClient;
         }
 
         return new Dimension(width, height);
+    }
+
+    private boolean isNearCalcifiedRock(WorldPoint playerLocation)
+    {
+        int distance = Math.max(0, config.rockProximityTiles());
+
+        for (CalcifiedRockTimer timer : plugin.getRockTimers())
+        {
+            if (timer.getLocation() != null &&
+                playerLocation.distanceTo(timer.getLocation()) <= distance)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void drawWaterAlert(Graphics2D g, int width, int height)
@@ -159,8 +198,9 @@ private boolean mouseOverClient;
             g.drawLine(x, y - size * 2, x, y + size * 2);
         }
     }
+
     public void setMouseOverClient(boolean mouseOverClient)
-{
-    this.mouseOverClient = mouseOverClient;
-}
+    {
+        this.mouseOverClient = mouseOverClient;
+    }
 }
