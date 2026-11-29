@@ -1,0 +1,156 @@
+
+package com.example;
+
+import com.google.inject.Provides;
+import javax.inject.Inject;
+import lombok.extern.slf4j.Slf4j;
+
+import net.runelite.api.Client;
+import net.runelite.api.GameState;
+import net.runelite.api.Skill;
+import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.ChatMessage;
+import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
+import net.runelite.api.events.StatChanged;
+
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDescriptor;
+
+@Slf4j
+@PluginDescriptor(
+    name = "Calcified Rocks AFK Timer"
+)
+public class CalcifiedRocksPlugin extends Plugin
+{
+    private static final int CAM_TORUM_REGION = 6037;
+    private static final int ROCK_TIMER_TICKS = 117;
+    private static final int WATER_EVENT_TICKS = 50;
+
+    private static final String WATER_MESSAGE =
+        "Some cracks around the cave begin to ooze water";
+
+    @Inject
+    private Client client;
+
+    @Inject
+    private CalcifiedRocksConfig config;
+
+    private int rockTicksRemaining;
+    private int waterEventTicksRemaining;
+
+    @Override
+    protected void startUp()
+    {
+        rockTicksRemaining = 0;
+        waterEventTicksRemaining = 0;
+        log.info("Calcified Rocks AFK Timer started");
+    }
+
+    @Override
+    protected void shutDown()
+    {
+        rockTicksRemaining = 0;
+        waterEventTicksRemaining = 0;
+        log.info("Calcified Rocks AFK Timer stopped");
+    }
+
+    @Subscribe
+    public void onStatChanged(StatChanged event)
+    {
+        if (event.getSkill() != Skill.MINING)
+        {
+            return;
+        }
+
+        if (!isInCamTorum())
+        {
+            return;
+        }
+
+        if (rockTicksRemaining <= 0)
+        {
+            rockTicksRemaining = ROCK_TIMER_TICKS;
+        }
+    }
+
+    @Subscribe
+    public void onChatMessage(ChatMessage event)
+    {
+        if (event.getMessage() != null
+            && event.getMessage().contains(WATER_MESSAGE))
+        {
+            waterEventTicksRemaining = WATER_EVENT_TICKS;
+            log.info("Calcified rock water event detected");
+        }
+    }
+
+    @Subscribe
+    public void onGameTick(GameTick event)
+    {
+        if (rockTicksRemaining > 0)
+        {
+            rockTicksRemaining--;
+        }
+
+        if (waterEventTicksRemaining > 0)
+        {
+            waterEventTicksRemaining--;
+        }
+    }
+
+    @Subscribe
+    public void onGameStateChanged(GameStateChanged event)
+    {
+        if (event.getGameState() != GameState.LOGGED_IN)
+        {
+            rockTicksRemaining = 0;
+            waterEventTicksRemaining = 0;
+        }
+    }
+
+    private boolean isInCamTorum()
+    {
+        if (client.getLocalPlayer() == null)
+        {
+            return false;
+        }
+
+        WorldPoint location = client.getLocalPlayer().getWorldLocation();
+        return location != null
+            && location.getRegionID() == CAM_TORUM_REGION;
+    }
+
+    public int getRockSecondsRemaining()
+    {
+        return (rockTicksRemaining * 600 + 999) / 1000;
+    }
+
+    public int getWaterEventSecondsRemaining()
+    {
+        return (waterEventTicksRemaining * 600 + 999) / 1000;
+    }
+
+    public boolean isWaterEventActive()
+    {
+        return waterEventTicksRemaining > 0 && config.blueRockSparkle();
+    }
+
+    public int getOverlayOpacity()
+    {
+        return config.overlayOpacity();
+    }
+
+    public boolean shouldHideOnHover()
+    {
+        return config.hideOnHover();
+    }
+
+    @Provides
+    CalcifiedRocksConfig provideConfig(ConfigManager configManager)
+    {
+        return configManager.getConfig(CalcifiedRocksConfig.class);
+    }
+}
