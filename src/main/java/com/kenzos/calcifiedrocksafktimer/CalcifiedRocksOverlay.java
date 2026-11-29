@@ -1,3 +1,4 @@
+
 package com.kenzos.calcifiedrocksafktimer;
 
 import java.awt.AlphaComposite;
@@ -25,6 +26,7 @@ public class CalcifiedRocksOverlay extends Overlay
     private static final Color PALE_PINK = new Color(255, 225, 240);
     private static final Color BLUE = new Color(100, 190, 255);
     private static final Color PALE_BLUE = new Color(205, 235, 255);
+    private static final Color PALE_PURPLE = new Color(235, 220, 255);
 
     private final Client client;
     private final CalcifiedRocksPlugin plugin;
@@ -163,7 +165,7 @@ public class CalcifiedRocksOverlay extends Overlay
         String title = "✦ CALCIFIED ROCKS ✦";
         int titleWidth = g.getFontMetrics().stringWidth(title);
 
-        g.drawString(title, centerX - titleWidth / 2, centerY - 65);
+        g.drawString(title, centerX - titleWidth / 2, centerY - 85);
 
         g.setFont(new Font("SansSerif", Font.BOLD, 48));
         g.setColor(PALE_PINK);
@@ -174,7 +176,7 @@ public class CalcifiedRocksOverlay extends Overlay
         g.drawString(
             countdown,
             centerX - countdownWidth / 2,
-            centerY - 9
+            centerY - 29
         );
 
         g.setFont(new Font("SansSerif", Font.PLAIN, 15));
@@ -186,7 +188,7 @@ public class CalcifiedRocksOverlay extends Overlay
         g.drawString(
             subtitle,
             centerX - subtitleWidth / 2,
-            centerY + 17
+            centerY - 3
         );
 
         g.setFont(new Font("SansSerif", Font.BOLD, 20));
@@ -198,12 +200,29 @@ public class CalcifiedRocksOverlay extends Overlay
         g.drawString(
             xpText,
             centerX - xpWidth / 2,
-            centerY + 55
+            centerY + 35
+        );
+
+        g.setFont(new Font("SansSerif", Font.BOLD, 18));
+        g.setColor(PALE_PURPLE);
+
+        String shardText =
+            plugin.formatBoneShardsPerHour() +
+            "  •  " +
+            plugin.getBoneShardsCollected() +
+            " collected";
+
+        int shardWidth = g.getFontMetrics().stringWidth(shardText);
+
+        g.drawString(
+            shardText,
+            centerX - shardWidth / 2,
+            centerY + 70
         );
 
         if (showWaterAlert)
         {
-            drawWaterCountdown(g, centerX, centerY + 100);
+            drawWaterCountdown(g, centerX, centerY + 115);
         }
     }
 
