@@ -47,6 +47,10 @@ private boolean mouseOverClient;
     @Override
     public Dimension render(Graphics2D graphics)
     {
+            if (mouseOverClient)
+    {
+        return null;
+    }
         Player player = client.getLocalPlayer();
 
         if (player == null)
