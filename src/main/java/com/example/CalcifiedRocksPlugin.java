@@ -18,7 +18,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
-
+import net.runelite.client.ui.overlay.OverlayManager;
 @Slf4j
 @PluginDescriptor(
     name = "Calcified Rocks AFK Timer"
@@ -32,11 +32,17 @@ public class CalcifiedRocksPlugin extends Plugin
     private static final String WATER_MESSAGE =
         "Some cracks around the cave begin to ooze water";
 
-    @Inject
-    private Client client;
+   @Inject
+private Client client;
 
-    @Inject
-    private CalcifiedRocksConfig config;
+@Inject
+private CalcifiedRocksConfig config;
+
+@Inject
+private OverlayManager overlayManager;
+
+@Inject
+private CalcifiedRocksOverlay overlay;
 
     private int rockTicksRemaining;
     private int waterEventTicksRemaining;
