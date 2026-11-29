@@ -45,7 +45,8 @@ private OverlayManager overlayManager;
 
 @Inject
 private CalcifiedRocksOverlay overlay;
-
+private MouseAdapter mouseListener;
+    
     private int rockTicksRemaining;
     private int waterEventTicksRemaining;
 
