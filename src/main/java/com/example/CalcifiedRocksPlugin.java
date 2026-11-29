@@ -3,6 +3,8 @@ package com.example;
 
 import com.google.inject.Provides;
 import javax.inject.Inject;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import lombok.extern.slf4j.Slf4j;
 
 import net.runelite.api.Client;
