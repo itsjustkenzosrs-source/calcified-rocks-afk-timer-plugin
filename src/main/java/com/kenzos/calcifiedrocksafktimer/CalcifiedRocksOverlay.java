@@ -22,6 +22,8 @@ public class CalcifiedRocksOverlay extends Overlay
     private static final int CAM_TORUM_REGION = 6037;
 
     private static final Color DARK_OVERLAY = new Color(17, 12, 22);
+    private static final Color PINK = new Color(245, 190, 220);
+    private static final Color PALE_PINK = new Color(255, 225, 240);
     private static final Color BLUE = new Color(100, 190, 255);
     private static final Color PALE_BLUE = new Color(205, 235, 255);
 
@@ -115,9 +117,10 @@ public class CalcifiedRocksOverlay extends Overlay
                 g.fillRect(0, 0, width, height);
 
                 g.setComposite(AlphaComposite.SrcOver);
-            }
 
-            if (showWaterAlert)
+                drawMiningCountdown(g, width, height, showWaterAlert);
+            }
+            else if (showWaterAlert)
             {
                 drawWaterAlert(g, width, height);
             }
@@ -146,6 +149,72 @@ public class CalcifiedRocksOverlay extends Overlay
         return false;
     }
 
+    private void drawMiningCountdown(
+        Graphics2D g,
+        int width,
+        int height,
+        boolean showWaterAlert)
+    {
+        int centerX = width / 2;
+        int centerY = height / 2;
+
+        g.setFont(new Font("Serif", Font.BOLD, 24));
+        g.setColor(PINK);
+
+        String title = "✦ CALCIFIED ROCKS ✦";
+        int titleWidth = g.getFontMetrics().stringWidth(title);
+
+        g.drawString(title, centerX - titleWidth / 2, centerY - 48);
+
+        g.setFont(new Font("SansSerif", Font.BOLD, 48));
+        g.setColor(PALE_PINK);
+
+        String countdown = plugin.getRockSecondsRemaining() + "s";
+        int countdownWidth = g.getFontMetrics().stringWidth(countdown);
+
+        g.drawString(
+            countdown,
+            centerX - countdownWidth / 2,
+            centerY + 8
+        );
+
+        g.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        g.setColor(PINK);
+
+        String subtitle = "Mining countdown";
+        int subtitleWidth = g.getFontMetrics().stringWidth(subtitle);
+
+        g.drawString(
+            subtitle,
+            centerX - subtitleWidth / 2,
+            centerY + 34
+        );
+
+        if (showWaterAlert)
+        {
+            drawWaterCountdown(g, centerX, centerY + 78);
+        }
+    }
+
+    private void drawWaterCountdown(Graphics2D g, int centerX, int y)
+    {
+        g.setFont(new Font("SansSerif", Font.BOLD, 19));
+        g.setColor(BLUE);
+
+        String waterText =
+            "✦ WATER EVENT  " +
+            plugin.getWaterEventSecondsRemaining() +
+            "s  ✦";
+
+        int textWidth = g.getFontMetrics().stringWidth(waterText);
+
+        g.drawString(
+            waterText,
+            centerX - textWidth / 2,
+            y
+        );
+    }
+
     private void drawWaterAlert(Graphics2D g, int width, int height)
     {
         int centerX = width / 2;
@@ -157,15 +226,32 @@ public class CalcifiedRocksOverlay extends Overlay
         String title = "✦ WATER IS FLOWING ✦";
         int titleWidth = g.getFontMetrics().stringWidth(title);
 
-        g.drawString(title, centerX - titleWidth / 2, centerY - 12);
+        g.drawString(title, centerX - titleWidth / 2, centerY - 20);
+
+        g.setFont(new Font("SansSerif", Font.BOLD, 30));
+        g.setColor(PALE_BLUE);
+
+        String countdown =
+            plugin.getWaterEventSecondsRemaining() + "s";
+
+        int countdownWidth = g.getFontMetrics().stringWidth(countdown);
+
+        g.drawString(
+            countdown,
+            centerX - countdownWidth / 2,
+            centerY + 22
+        );
 
         g.setFont(new Font("SansSerif", Font.PLAIN, 15));
-        g.setColor(PALE_BLUE);
 
         String subtitle = "The calcified rocks are oozing water";
         int subtitleWidth = g.getFontMetrics().stringWidth(subtitle);
 
-        g.drawString(subtitle, centerX - subtitleWidth / 2, centerY + 18);
+        g.drawString(
+            subtitle,
+            centerX - subtitleWidth / 2,
+            centerY + 50
+        );
 
         drawSparkles(g, centerX, centerY);
     }
