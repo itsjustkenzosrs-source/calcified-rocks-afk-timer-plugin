@@ -59,6 +59,16 @@ public interface CalcifiedRocksConfig extends Config
     }
 
     @ConfigItem(
+        keyName = "showRockTimers",
+        name = "Show timers above rocks",
+        description = "Display individual countdowns above each calcified rock in the game world"
+    )
+    default boolean showRockTimers()
+    {
+        return true;
+    }
+
+    @ConfigItem(
         keyName = "rockProximityTiles",
         name = "Rock proximity distance",
         description = "Maximum distance from a calcified rock for its mining display to appear"
