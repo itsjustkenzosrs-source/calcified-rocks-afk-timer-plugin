@@ -194,7 +194,20 @@ public void onGameObjectSpawned(GameObjectSpawned event)
     {
         return;
     }
+@Subscribe
+public void onDecorativeObjectSpawned(DecorativeObjectSpawned event)
+{
+    if (!isInCamTorum())
+    {
+        return;
+    }
 
+    if (event.getDecorativeObject().getId() == WATER_STREAM_OBJECT_ID)
+    {
+        waterEventTicksRemaining = WATER_EVENT_TICKS;
+        log.info("Calcified rock water stream detected");
+    }
+}
     Point min = rock.getSceneMinLocation();
     Point max = rock.getSceneMaxLocation();
 
