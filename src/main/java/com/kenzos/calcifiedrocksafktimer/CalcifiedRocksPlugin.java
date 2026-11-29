@@ -2,6 +2,8 @@
 package com.kenzos.calcifiedrocksafktimer;
 
 import com.google.inject.Provides;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -15,7 +17,9 @@ import net.runelite.api.GameObject;
 import net.runelite.api.GameState;
 import net.runelite.api.Player;
 import net.runelite.api.Point;
+import net.runelite.api.Scene;
 import net.runelite.api.Skill;
+import net.runelite.api.Tile;
 import net.runelite.api.coords.Angle;
 import net.runelite.api.coords.Direction;
 import net.runelite.api.coords.WorldPoint;
@@ -85,22 +89,46 @@ public class CalcifiedRocksPlugin extends Plugin
     @Inject
     private CalcifiedRocksOverlay overlay;
 
+    @Inject
+    private CalcifiedRockWorldOverlay worldOverlay;
+
     private final Map<WorldPoint, CalcifiedRockTimer> rocksByTile =
         new HashMap<>();
 
     private final Set<CalcifiedRockTimer> rockTimers =
         new HashSet<>();
 
+    private final MouseAdapter mouseListener = new MouseAdapter()
+    {
+        @Override
+        public void mouseEntered(MouseEvent event)
+        {
+            overlay.setMouseOverClient(true);
+        }
+
+        @Override
+        public void mouseExited(MouseEvent event)
+        {
+            overlay.setMouseOverClient(false);
+        }
+    };
+
     private int waterEventTicksRemaining;
     private boolean activelyMining;
+    private boolean sceneStateSynchronized;
 
     @Override
     protected void startUp()
     {
         waterEventTicksRemaining = 0;
         activelyMining = false;
+        sceneStateSynchronized = false;
+
+        overlay.setMouseOverClient(client.getCanvas().getMousePosition() != null);
+        client.getCanvas().addMouseListener(mouseListener);
 
         overlayManager.add(overlay);
+        overlayManager.add(worldOverlay);
 
         log.info("Calcified Rocks AFK Timer started");
     }
@@ -108,13 +136,17 @@ public class CalcifiedRocksPlugin extends Plugin
     @Override
     protected void shutDown()
     {
+        client.getCanvas().removeMouseListener(mouseListener);
+
         overlayManager.remove(overlay);
+        overlayManager.remove(worldOverlay);
 
         rocksByTile.clear();
         rockTimers.clear();
 
         waterEventTicksRemaining = 0;
         activelyMining = false;
+        sceneStateSynchronized = false;
 
         log.info("Calcified Rocks AFK Timer stopped");
     }
@@ -129,9 +161,11 @@ public class CalcifiedRocksPlugin extends Plugin
             return;
         }
 
-        Point min = rock.getSceneMinLocation();
-        Point max = rock.getSceneMaxLocation();
+        trackRock(rock);
+    }
 
+    private void trackRock(GameObject rock)
+    {
         WorldPoint rockLocation = rock.getWorldLocation();
 
         if (rockLocation == null ||
@@ -139,6 +173,17 @@ public class CalcifiedRocksPlugin extends Plugin
         {
             return;
         }
+
+        for (CalcifiedRockTimer existing : rockTimers)
+        {
+            if (rockLocation.equals(existing.getLocation()))
+            {
+                return;
+            }
+        }
+
+        Point min = rock.getSceneMinLocation();
+        Point max = rock.getSceneMaxLocation();
 
         CalcifiedRockTimer timer =
             new CalcifiedRockTimer(rockLocation);
@@ -159,6 +204,49 @@ public class CalcifiedRocksPlugin extends Plugin
                 rocksByTile.put(tile, timer);
             }
         }
+    }
+
+    private void synchronizeSceneState()
+    {
+        Scene scene = client.getTopLevelWorldView().getScene();
+        Tile[][][] tiles = scene.getTiles();
+
+        Set<WorldPoint> scannedLocations = new HashSet<>();
+
+        for (Tile[][] planeTiles : tiles)
+        {
+            for (Tile[] column : planeTiles)
+            {
+                for (Tile tile : column)
+                {
+                    if (tile == null)
+                    {
+                        continue;
+                    }
+
+                    GameObject[] gameObjects = tile.getGameObjects();
+
+                    for (GameObject gameObject : gameObjects)
+                    {
+                        if (gameObject == null ||
+                            !ROCK_IDS.contains(gameObject.getId()))
+                        {
+                            continue;
+                        }
+
+                        WorldPoint location = gameObject.getWorldLocation();
+
+                        if (location != null &&
+                            scannedLocations.add(location))
+                        {
+                            trackRock(gameObject);
+                        }
+                    }
+                }
+            }
+        }
+
+        sceneStateSynchronized = true;
     }
 
     @Subscribe
@@ -270,7 +358,13 @@ public class CalcifiedRocksPlugin extends Plugin
             rockTimers.clear();
             activelyMining = false;
             waterEventTicksRemaining = 0;
+            sceneStateSynchronized = false;
             return;
+        }
+
+        if (!sceneStateSynchronized)
+        {
+            synchronizeSceneState();
         }
 
         for (CalcifiedRockTimer timer : rockTimers)
@@ -300,6 +394,7 @@ public class CalcifiedRocksPlugin extends Plugin
 
             waterEventTicksRemaining = 0;
             activelyMining = false;
+            sceneStateSynchronized = false;
         }
     }
 
