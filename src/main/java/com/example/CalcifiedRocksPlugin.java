@@ -1,5 +1,5 @@
 
-package com.example;
+package com.kenzos.calcifiedrocksafktimer;
 
 import com.google.inject.Provides;
 import javax.inject.Inject;
