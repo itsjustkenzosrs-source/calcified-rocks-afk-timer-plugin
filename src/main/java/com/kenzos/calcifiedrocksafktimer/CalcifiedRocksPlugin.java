@@ -1,4 +1,3 @@
-
 package com.kenzos.calcifiedrocksafktimer;
 
 import com.google.inject.Provides;
@@ -104,15 +103,22 @@ public class CalcifiedRocksPlugin extends Plugin
 
     private CalcifiedRocksInfoBox miningInfoBox;
     private CalcifiedRocksInfoBox waterInfoBox;
+    private CalcifiedRocksInfoBox xpInfoBox;
 
     private boolean miningInfoBoxAdded;
     private boolean waterInfoBoxAdded;
+    private boolean xpInfoBoxAdded;
     private boolean mouseOverClient;
     private boolean activelyMining;
     private boolean sceneStateSynchronized;
 
     private int miningGraceTicks;
     private int waterEventTicksRemaining;
+
+    private int lastMiningXp;
+    private int miningSessionStartXp;
+    private int miningXpPerHour;
+    private long miningSessionStartMillis;
 
     private final MouseAdapter mouseListener = new MouseAdapter()
     {
@@ -139,6 +145,11 @@ public class CalcifiedRocksPlugin extends Plugin
         activelyMining = false;
         sceneStateSynchronized = false;
 
+        lastMiningXp = client.getSkillExperience(Skill.MINING);
+        miningSessionStartXp = 0;
+        miningXpPerHour = 0;
+        miningSessionStartMillis = 0;
+
         mouseOverClient = client.getCanvas().getMousePosition() != null;
         overlay.setMouseOverClient(mouseOverClient);
 
@@ -154,6 +165,13 @@ public class CalcifiedRocksPlugin extends Plugin
             this,
             "30s",
             new Color(170, 220, 255)
+        );
+
+        xpInfoBox = new CalcifiedRocksInfoBox(
+            createInfoBoxImage(new Color(245, 190, 220)),
+            this,
+            "0 xp/hr",
+            new Color(255, 225, 240)
         );
 
         client.getCanvas().addMouseListener(mouseListener);
@@ -174,9 +192,11 @@ public class CalcifiedRocksPlugin extends Plugin
 
         removeMiningInfoBox();
         removeWaterInfoBox();
+        removeXpInfoBox();
 
         miningInfoBox = null;
         waterInfoBox = null;
+        xpInfoBox = null;
 
         rocksByTile.clear();
         rockTimers.clear();
@@ -186,6 +206,8 @@ public class CalcifiedRocksPlugin extends Plugin
         activelyMining = false;
         mouseOverClient = false;
         sceneStateSynchronized = false;
+
+        resetMiningXpSession();
 
         log.info("Calcified Rocks AFK Timer stopped");
     }
@@ -229,6 +251,13 @@ public class CalcifiedRocksPlugin extends Plugin
             mouseOverClient &&
             isWaterEventActive();
 
+        boolean showXp =
+            config.miningInfobox() &&
+            mouseOverClient &&
+            activelyMining &&
+            isInCamTorum() &&
+            miningSessionStartMillis > 0;
+
         if (showMining)
         {
             miningInfoBox.setText(
@@ -262,6 +291,21 @@ public class CalcifiedRocksPlugin extends Plugin
         {
             removeWaterInfoBox();
         }
+
+        if (showXp)
+        {
+            xpInfoBox.setText(formatMiningXpPerHour());
+
+            if (!xpInfoBoxAdded)
+            {
+                infoBoxManager.addInfoBox(xpInfoBox);
+                xpInfoBoxAdded = true;
+            }
+        }
+        else
+        {
+            removeXpInfoBox();
+        }
     }
 
     private void removeMiningInfoBox()
@@ -280,6 +324,51 @@ public class CalcifiedRocksPlugin extends Plugin
             infoBoxManager.removeInfoBox(waterInfoBox);
             waterInfoBoxAdded = false;
         }
+    }
+
+    private void removeXpInfoBox()
+    {
+        if (xpInfoBoxAdded && xpInfoBox != null)
+        {
+            infoBoxManager.removeInfoBox(xpInfoBox);
+            xpInfoBoxAdded = false;
+        }
+    }
+
+    private void updateMiningXpRate()
+    {
+        if (miningSessionStartMillis <= 0)
+        {
+            return;
+        }
+
+        long elapsedMillis =
+            System.currentTimeMillis() - miningSessionStartMillis;
+
+        if (elapsedMillis <= 0)
+        {
+            return;
+        }
+
+        int currentXp = client.getSkillExperience(Skill.MINING);
+        int gainedXp = Math.max(0, currentXp - miningSessionStartXp);
+
+        miningXpPerHour = (int) Math.round(
+            gainedXp * 3600000.0 / elapsedMillis
+        );
+    }
+
+    private void resetMiningXpSession()
+    {
+        miningSessionStartXp = 0;
+        miningXpPerHour = 0;
+        miningSessionStartMillis = 0;
+        lastMiningXp = client.getSkillExperience(Skill.MINING);
+    }
+
+    public String formatMiningXpPerHour()
+    {
+        return String.format("%,d xp/hr", miningXpPerHour);
     }
 
     @Subscribe
@@ -453,6 +542,20 @@ public class CalcifiedRocksPlugin extends Plugin
             return;
         }
 
+        int currentXp = client.getSkillExperience(Skill.MINING);
+
+        if (currentXp > lastMiningXp)
+        {
+            if (miningSessionStartMillis == 0)
+            {
+                miningSessionStartXp = lastMiningXp;
+                miningSessionStartMillis = System.currentTimeMillis();
+            }
+
+            lastMiningXp = currentXp;
+            updateMiningXpRate();
+        }
+
         Player player = client.getLocalPlayer();
 
         if (player == null)
@@ -492,6 +595,7 @@ public class CalcifiedRocksPlugin extends Plugin
             waterEventTicksRemaining = 0;
             sceneStateSynchronized = false;
 
+            resetMiningXpSession();
             updateInfoBoxes();
             return;
         }
@@ -525,6 +629,7 @@ public class CalcifiedRocksPlugin extends Plugin
 
         activelyMining = miningGraceTicks > 0;
 
+        updateMiningXpRate();
         updateInfoBoxes();
     }
 
@@ -541,8 +646,11 @@ public class CalcifiedRocksPlugin extends Plugin
             activelyMining = false;
             sceneStateSynchronized = false;
 
+            resetMiningXpSession();
+
             removeMiningInfoBox();
             removeWaterInfoBox();
+            removeXpInfoBox();
         }
     }
 
@@ -638,6 +746,11 @@ public class CalcifiedRocksPlugin extends Plugin
     {
         return waterEventTicksRemaining > 0 &&
             config.blueRockSparkle();
+    }
+
+    public int getMiningXpPerHour()
+    {
+        return miningXpPerHour;
     }
 
     public int getOverlayOpacity()
