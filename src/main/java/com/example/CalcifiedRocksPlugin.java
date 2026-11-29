@@ -158,8 +158,7 @@ public void onStatChanged(StatChanged event)
     }
 
     @Subscribe
-    @Subscribe
-public void onGameObjectSpawned(GameObjectSpawned event)
+    public void onGameObjectSpawned(GameObjectSpawned event)
 {
     GameObject rock = event.getGameObject();
 
