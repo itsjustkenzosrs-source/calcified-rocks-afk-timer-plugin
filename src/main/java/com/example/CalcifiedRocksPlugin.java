@@ -192,6 +192,10 @@ private boolean isCalcifiedRock(int objectId)
 }
 public void onGameTick(GameTick event)
 {
+    if (!isInCamTorum())
+{
+    rockTimers.clear();
+}
     if (rockTicksRemaining > 0)
     {
         rockTicksRemaining--;
