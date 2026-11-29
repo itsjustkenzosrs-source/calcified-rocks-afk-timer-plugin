@@ -81,6 +81,11 @@ protected void startUp()
   @Override
 protected void shutDown()
 {
+   if (mouseListener != null)
+{
+    client.getCanvas().removeMouseListener(mouseListener);
+    mouseListener = null;
+}
     overlayManager.remove(overlay);
 
     rockTicksRemaining = 0;
