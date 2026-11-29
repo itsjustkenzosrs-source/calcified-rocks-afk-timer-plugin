@@ -36,7 +36,6 @@ import net.runelite.client.ui.overlay.OverlayManager;
 )
 public class CalcifiedRocksPlugin extends Plugin
 {
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(CalcifiedRocksPlugin.class);
     private static final int CAM_TORUM_REGION = 6037;
     private static final int CALCIFIED_ROCK_TIMER_TICKS = 117;
 
