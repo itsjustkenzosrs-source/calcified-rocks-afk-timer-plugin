@@ -8,6 +8,7 @@ import java.awt.event.MouseEvent;
 import lombok.extern.slf4j.Slf4j;
 
 import net.runelite.api.Client;
+import net.runelite.api.Player;
 import net.runelite.api.GameObject;
 import net.runelite.api.events.GameObjectSpawned;
 import net.runelite.api.events.GameObjectDespawned;
@@ -102,7 +103,6 @@ protected void shutDown()
     log.info("Calcified Rocks AFK Timer stopped");
 }
 
-    @Subscribe
    @Subscribe
 public void onStatChanged(StatChanged event)
 {
