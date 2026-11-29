@@ -11,6 +11,7 @@ import net.runelite.api.Client;
 import net.runelite.api.Player;
 import net.runelite.api.GameObject;
 import net.runelite.api.events.GameObjectSpawned;
+import net.runelite.api.events.DecorativeObjectSpawned;
 import net.runelite.api.events.GameObjectDespawned;
 import java.util.HashMap;
 import java.util.Map;
