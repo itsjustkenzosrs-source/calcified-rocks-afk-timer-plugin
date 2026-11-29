@@ -103,24 +103,48 @@ protected void shutDown()
 }
 
     @Subscribe
-    public void onStatChanged(StatChanged event)
+   @Subscribe
+public void onStatChanged(StatChanged event)
+{
+    if (event.getSkill() != Skill.MINING)
     {
-        if (event.getSkill() != Skill.MINING)
-        {
-            return;
-        }
+        return;
+    }
 
-        if (!isInCamTorum())
-        {
-            return;
-        }
+    if (!isInCamTorum())
+    {
+        return;
+    }
 
-        if (rockTicksRemaining <= 0)
+    if (rockTicksRemaining <= 0)
+    {
+        rockTicksRemaining = ROCK_TIMER_TICKS;
+    }
+
+    Player player = client.getLocalPlayer();
+
+    if (player == null)
+    {
+        return;
+    }
+
+    WorldPoint playerLocation = player.getWorldLocation();
+    WorldPoint rockLocation = playerLocation;
+
+    for (WorldPoint location : rockTimers.keySet())
+    {
+        if (location.distanceTo(playerLocation) <= 1)
         {
-            rockTicksRemaining = ROCK_TIMER_TICKS;
+            rockLocation = location;
+            break;
         }
     }
 
+    if (rockTimers.containsKey(rockLocation))
+    {
+        rockTimers.put(rockLocation, CALCIFIED_ROCK_TIMER_TICKS);
+    }
+}
     @Subscribe
     public void onChatMessage(ChatMessage event)
     {
