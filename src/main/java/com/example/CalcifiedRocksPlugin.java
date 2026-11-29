@@ -208,14 +208,15 @@ public void onGameTick(GameTick event)
 }
 
     @Subscribe
-    public void onGameStateChanged(GameStateChanged event)
+ public void onGameStateChanged(GameStateChanged event)
+{
+    if (event.getGameState() != GameState.LOGGED_IN)
     {
-        if (event.getGameState() != GameState.LOGGED_IN)
-        {
-            rockTicksRemaining = 0;
-            waterEventTicksRemaining = 0;
-        }
+        rockTicksRemaining = 0;
+        waterEventTicksRemaining = 0;
+        rockTimers.clear();
     }
+}
 
     private boolean isInCamTorum()
     {
