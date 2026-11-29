@@ -185,17 +185,30 @@ if (rockTimers.containsKey(rockLocation))
     }
 
     @Subscribe
-    public void onGameObjectSpawned(GameObjectSpawned event)
+public void onGameObjectSpawned(GameObjectSpawned event)
 {
     GameObject rock = event.getGameObject();
 
-    if (isCalcifiedRock(rock.getId()))
+    if (!isCalcifiedRock(rock.getId()))
     {
-        WorldPoint location = rock.getWorldLocation();
+        return;
+    }
 
-        if (location != null && location.getRegionID() == CAM_TORUM_REGION)
+    Point min = rock.getSceneMinLocation();
+    Point max = rock.getSceneMaxLocation();
+
+    for (int x = min.getX(); x <= max.getX(); x++)
+    {
+        for (int y = min.getY(); y <= max.getY(); y++)
         {
-            rockTimers.putIfAbsent(location, 0);
+            WorldPoint location = WorldPoint.fromScene(
+                rock.getWorldView(), x, y, rock.getPlane()
+            );
+
+            if (location.getRegionID() == CAM_TORUM_REGION)
+            {
+                rockTimers.putIfAbsent(location, 0);
+            }
         }
     }
 }
@@ -205,9 +218,24 @@ public void onGameObjectDespawned(GameObjectDespawned event)
 {
     GameObject rock = event.getGameObject();
 
-    if (isCalcifiedRock(rock.getId()))
+    if (!isCalcifiedRock(rock.getId()))
     {
-        rockTimers.remove(rock.getWorldLocation());
+        return;
+    }
+
+    Point min = rock.getSceneMinLocation();
+    Point max = rock.getSceneMaxLocation();
+
+    for (int x = min.getX(); x <= max.getX(); x++)
+    {
+        for (int y = min.getY(); y <= max.getY(); y++)
+        {
+            WorldPoint location = WorldPoint.fromScene(
+                rock.getWorldView(), x, y, rock.getPlane()
+            );
+
+            rockTimers.remove(location);
+        }
     }
 }
 
