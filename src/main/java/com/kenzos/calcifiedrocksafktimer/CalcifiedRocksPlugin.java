@@ -1,3 +1,4 @@
+
 package com.kenzos.calcifiedrocksafktimer;
 
 import com.google.inject.Provides;
@@ -17,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
 import net.runelite.api.GameState;
+import net.runelite.api.InventoryID;
 import net.runelite.api.Player;
 import net.runelite.api.Point;
 import net.runelite.api.Scene;
@@ -31,6 +33,7 @@ import net.runelite.api.events.GameObjectDespawned;
 import net.runelite.api.events.GameObjectSpawned;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.gameval.AnimationID;
 import net.runelite.client.config.ConfigManager;
@@ -47,6 +50,7 @@ public class CalcifiedRocksPlugin extends Plugin
     private static final int CAM_TORUM_REGION = 6037;
     private static final int WATER_EVENT_TICKS = 50;
     private static final int MINING_GRACE_TICKS = 3;
+    private static final int BLESSED_BONE_SHARDS_ID = 29381;
 
     private static final String WATER_MESSAGE =
         "Some cracks around the cave begin to ooze water";
@@ -104,10 +108,12 @@ public class CalcifiedRocksPlugin extends Plugin
     private CalcifiedRocksInfoBox miningInfoBox;
     private CalcifiedRocksInfoBox waterInfoBox;
     private CalcifiedRocksInfoBox xpInfoBox;
+    private CalcifiedRocksInfoBox boneShardInfoBox;
 
     private boolean miningInfoBoxAdded;
     private boolean waterInfoBoxAdded;
     private boolean xpInfoBoxAdded;
+    private boolean boneShardInfoBoxAdded;
     private boolean mouseOverClient;
     private boolean activelyMining;
     private boolean sceneStateSynchronized;
@@ -119,6 +125,11 @@ public class CalcifiedRocksPlugin extends Plugin
     private int miningSessionStartXp;
     private int miningXpPerHour;
     private long miningSessionStartMillis;
+
+    private int lastKnownBoneShardCount;
+    private int boneShardsCollected;
+    private int boneShardsPerHour;
+    private long boneShardSessionStartMillis;
 
     private final MouseAdapter mouseListener = new MouseAdapter()
     {
@@ -149,6 +160,7 @@ public class CalcifiedRocksPlugin extends Plugin
         miningSessionStartXp = 0;
         miningXpPerHour = 0;
         miningSessionStartMillis = 0;
+        resetBoneShardSession();
 
         mouseOverClient = client.getCanvas().getMousePosition() != null;
         overlay.setMouseOverClient(mouseOverClient);
@@ -174,6 +186,13 @@ public class CalcifiedRocksPlugin extends Plugin
             new Color(255, 225, 240)
         );
 
+        boneShardInfoBox = new CalcifiedRocksInfoBox(
+            createInfoBoxImage(new Color(210, 190, 235)),
+            this,
+            "0 shards/hr",
+            new Color(235, 220, 255)
+        );
+
         client.getCanvas().addMouseListener(mouseListener);
 
         overlayManager.add(overlay);
@@ -193,10 +212,12 @@ public class CalcifiedRocksPlugin extends Plugin
         removeMiningInfoBox();
         removeWaterInfoBox();
         removeXpInfoBox();
+        removeBoneShardInfoBox();
 
         miningInfoBox = null;
         waterInfoBox = null;
         xpInfoBox = null;
+        boneShardInfoBox = null;
 
         rocksByTile.clear();
         rockTimers.clear();
@@ -208,6 +229,7 @@ public class CalcifiedRocksPlugin extends Plugin
         sceneStateSynchronized = false;
 
         resetMiningXpSession();
+        resetBoneShardSession();
 
         log.info("Calcified Rocks AFK Timer stopped");
     }
@@ -258,6 +280,13 @@ public class CalcifiedRocksPlugin extends Plugin
             isInCamTorum() &&
             miningSessionStartMillis > 0;
 
+        boolean showBoneShards =
+            config.miningInfobox() &&
+            mouseOverClient &&
+            activelyMining &&
+            isInCamTorum() &&
+            boneShardSessionStartMillis > 0;
+
         if (showMining)
         {
             miningInfoBox.setText(
@@ -306,6 +335,23 @@ public class CalcifiedRocksPlugin extends Plugin
         {
             removeXpInfoBox();
         }
+
+        if (showBoneShards)
+        {
+            boneShardInfoBox.setText(
+                formatBoneShardsPerHour() + " • " + boneShardsCollected + " total"
+            );
+
+            if (!boneShardInfoBoxAdded)
+            {
+                infoBoxManager.addInfoBox(boneShardInfoBox);
+                boneShardInfoBoxAdded = true;
+            }
+        }
+        else
+        {
+            removeBoneShardInfoBox();
+        }
     }
 
     private void removeMiningInfoBox()
@@ -333,6 +379,66 @@ public class CalcifiedRocksPlugin extends Plugin
             infoBoxManager.removeInfoBox(xpInfoBox);
             xpInfoBoxAdded = false;
         }
+    }
+
+    private void removeBoneShardInfoBox()
+    {
+        if (boneShardInfoBoxAdded && boneShardInfoBox != null)
+        {
+            infoBoxManager.removeInfoBox(boneShardInfoBox);
+            boneShardInfoBoxAdded = false;
+        }
+    }
+
+    private void updateBoneShardRate()
+    {
+        if (boneShardSessionStartMillis <= 0)
+        {
+            return;
+        }
+
+        long elapsedMillis =
+            System.currentTimeMillis() - boneShardSessionStartMillis;
+
+        if (elapsedMillis <= 0)
+        {
+            return;
+        }
+
+        boneShardsPerHour = (int) Math.round(
+            boneShardsCollected * 3600000.0 / elapsedMillis
+        );
+    }
+
+    private int getCurrentBoneShardCount()
+    {
+        net.runelite.api.ItemContainer inventory =
+            client.getItemContainer(InventoryID.INVENTORY);
+
+        return inventory == null ? 0 : inventory.count(BLESSED_BONE_SHARDS_ID);
+    }
+
+    private void resetBoneShardSession()
+    {
+        boneShardsCollected = 0;
+        boneShardsPerHour = 0;
+        boneShardSessionStartMillis = 0;
+        lastKnownBoneShardCount = getCurrentBoneShardCount();
+    }
+
+    public String formatBoneShardsPerHour()
+    {
+        return String.format("%,d shards/hr", boneShardsPerHour);
+    }
+
+    public int getBoneShardsCollected()
+    {
+        return boneShardsCollected;
+    }
+
+    public int getBoneShardsPerHour()
+    {
+        return boneShardsPerHour;
     }
 
     private void updateMiningXpRate()
@@ -572,6 +678,33 @@ public class CalcifiedRocksPlugin extends Plugin
     }
 
     @Subscribe
+    public void onItemContainerChanged(ItemContainerChanged event)
+    {
+        if (event.getContainerId() != InventoryID.INVENTORY.getId() ||
+            event.getItemContainer() == null)
+        {
+            return;
+        }
+
+        int currentCount = event.getItemContainer().count(BLESSED_BONE_SHARDS_ID);
+        int gained = currentCount - lastKnownBoneShardCount;
+        lastKnownBoneShardCount = currentCount;
+
+        if (gained <= 0 || !isInCamTorum() || !activelyMining)
+        {
+            return;
+        }
+
+        if (boneShardSessionStartMillis == 0)
+        {
+            boneShardSessionStartMillis = System.currentTimeMillis();
+        }
+
+        boneShardsCollected += gained;
+        updateBoneShardRate();
+    }
+
+    @Subscribe
     public void onChatMessage(ChatMessage event)
     {
         if (event.getMessage() != null &&
@@ -596,6 +729,7 @@ public class CalcifiedRocksPlugin extends Plugin
             sceneStateSynchronized = false;
 
             resetMiningXpSession();
+            resetBoneShardSession();
             updateInfoBoxes();
             return;
         }
@@ -630,6 +764,7 @@ public class CalcifiedRocksPlugin extends Plugin
         activelyMining = miningGraceTicks > 0;
 
         updateMiningXpRate();
+        updateBoneShardRate();
         updateInfoBoxes();
     }
 
@@ -647,10 +782,12 @@ public class CalcifiedRocksPlugin extends Plugin
             sceneStateSynchronized = false;
 
             resetMiningXpSession();
+            resetBoneShardSession();
 
             removeMiningInfoBox();
             removeWaterInfoBox();
             removeXpInfoBox();
+            removeBoneShardInfoBox();
         }
     }
 
