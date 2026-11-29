@@ -47,13 +47,16 @@ private CalcifiedRocksOverlay overlay;
     private int rockTicksRemaining;
     private int waterEventTicksRemaining;
 
-    @Override
-    protected void startUp()
-    {
-        rockTicksRemaining = 0;
-        waterEventTicksRemaining = 0;
-        log.info("Calcified Rocks AFK Timer started");
-    }
+@Override
+protected void startUp()
+{
+    rockTicksRemaining = 0;
+    waterEventTicksRemaining = 0;
+
+    overlayManager.add(overlay);
+
+    log.info("Calcified Rocks AFK Timer started");
+}
 
     @Override
     protected void shutDown()
