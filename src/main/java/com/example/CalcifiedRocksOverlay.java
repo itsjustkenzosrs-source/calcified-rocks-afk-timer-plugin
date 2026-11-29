@@ -155,4 +155,8 @@ private boolean mouseOverClient;
             g.drawLine(x, y - size * 2, x, y + size * 2);
         }
     }
+    public void setMouseOverClient(boolean mouseOverClient)
+{
+    this.mouseOverClient = mouseOverClient;
+}
 }
