@@ -265,9 +265,10 @@ public void onDecorativeObjectSpawned(DecorativeObjectSpawned event)
 public void onGameTick(GameTick event)
 {
     if (!isInCamTorum())
-{
-    rockTimers.clear();
-}
+    {
+        rockTimers.clear();
+    }
+
     if (rockTicksRemaining > 0)
     {
         rockTicksRemaining--;
@@ -282,7 +283,6 @@ public void onGameTick(GameTick event)
         ticks > 0 ? ticks - 1 : 0
     );
 }
-
     @Subscribe
  public void onGameStateChanged(GameStateChanged event)
 {
