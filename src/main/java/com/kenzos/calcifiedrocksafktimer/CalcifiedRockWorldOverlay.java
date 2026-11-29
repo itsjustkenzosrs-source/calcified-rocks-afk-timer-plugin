@@ -3,6 +3,7 @@ package com.kenzos.calcifiedrocksafktimer;
 
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Graphics2D;
 
 import javax.inject.Inject;
@@ -19,6 +20,8 @@ import net.runelite.client.ui.overlay.OverlayUtil;
 public class CalcifiedRockWorldOverlay extends Overlay
 {
     private static final Color TIMER_COLOR = new Color(190, 225, 255);
+    private static final Font TIMER_FONT =
+        new Font("SansSerif", Font.BOLD, 15);
 
     private final Client client;
     private final CalcifiedRocksPlugin plugin;
@@ -47,44 +50,56 @@ public class CalcifiedRockWorldOverlay extends Overlay
             return null;
         }
 
-        for (CalcifiedRockTimer timer : plugin.getRockTimers())
+        Font originalFont = graphics.getFont();
+
+        try
         {
-            if (timer.isExpired())
+            graphics.setFont(TIMER_FONT);
+
+            for (CalcifiedRockTimer timer : plugin.getRockTimers())
             {
-                continue;
-            }
+                if (timer.isExpired())
+                {
+                    continue;
+                }
 
-            WorldPoint rockLocation = timer.getLocation();
+                WorldPoint rockLocation = timer.getLocation();
 
-            LocalPoint localPoint = LocalPoint.fromWorld(client, rockLocation);
+                LocalPoint localPoint =
+                    LocalPoint.fromWorld(client, rockLocation);
 
-            if (localPoint == null)
-            {
-                continue;
-            }
+                if (localPoint == null)
+                {
+                    continue;
+                }
 
-            String text = timer.getSecondsRemaining() + "s";
+                String text = timer.getSecondsRemaining() + "s";
 
-            net.runelite.api.Point canvasPoint =
-                Perspective.getCanvasTextLocation(
-                    client,
+                net.runelite.api.Point canvasPoint =
+                    Perspective.getCanvasTextLocation(
+                        client,
+                        graphics,
+                        localPoint,
+                        text,
+                        0
+                    );
+
+                if (canvasPoint == null)
+                {
+                    continue;
+                }
+
+                OverlayUtil.renderTextLocation(
                     graphics,
-                    localPoint,
+                    canvasPoint,
                     text,
-                    0
+                    TIMER_COLOR
                 );
-
-            if (canvasPoint == null)
-            {
-                continue;
             }
-
-            OverlayUtil.renderTextLocation(
-                graphics,
-                canvasPoint,
-                text,
-                TIMER_COLOR
-            );
+        }
+        finally
+        {
+            graphics.setFont(originalFont);
         }
 
         return null;
