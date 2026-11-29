@@ -15,6 +15,7 @@ import net.runelite.api.events.GameObjectDespawned;
 import java.util.HashMap;
 import java.util.Map;
 import net.runelite.api.GameState;
+import net.runelite.api.Point;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.coords.Angle;
