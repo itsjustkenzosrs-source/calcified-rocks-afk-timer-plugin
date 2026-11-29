@@ -131,22 +131,46 @@ public void onStatChanged(StatChanged event)
         return;
     }
 
-    WorldPoint playerLocation = player.getWorldLocation();
-    WorldPoint rockLocation = playerLocation;
+WorldPoint playerLocation = player.getWorldLocation();
 
-    for (WorldPoint location : rockTimers.keySet())
-    {
-        if (location.distanceTo(playerLocation) <= 1)
-        {
-            rockLocation = location;
-            break;
-        }
-    }
+if (playerLocation == null)
+{
+    return;
+}
 
-    if (rockTimers.containsKey(rockLocation))
-    {
-        rockTimers.put(rockLocation, CALCIFIED_ROCK_TIMER_TICKS);
-    }
+Direction direction = new Angle(player.getOrientation()).getNearestDirection();
+
+int targetX = playerLocation.getX();
+int targetY = playerLocation.getY();
+
+switch (direction)
+{
+    case NORTH:
+        targetY++;
+        break;
+    case SOUTH:
+        targetY--;
+        break;
+    case EAST:
+        targetX++;
+        break;
+    case WEST:
+        targetX--;
+        break;
+    default:
+        return;
+}
+
+WorldPoint rockLocation = new WorldPoint(
+    targetX,
+    targetY,
+    playerLocation.getPlane()
+);
+
+if (rockTimers.containsKey(rockLocation))
+{
+    rockTimers.put(rockLocation, CALCIFIED_ROCK_TIMER_TICKS);
+}
 }
     @Subscribe
     public void onChatMessage(ChatMessage event)
