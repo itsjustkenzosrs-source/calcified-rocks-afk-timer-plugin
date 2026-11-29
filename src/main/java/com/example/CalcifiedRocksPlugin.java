@@ -58,13 +58,16 @@ protected void startUp()
     log.info("Calcified Rocks AFK Timer started");
 }
 
-    @Override
-    protected void shutDown()
-    {
-        rockTicksRemaining = 0;
-        waterEventTicksRemaining = 0;
-        log.info("Calcified Rocks AFK Timer stopped");
-    }
+  @Override
+protected void shutDown()
+{
+    overlayManager.remove(overlay);
+
+    rockTicksRemaining = 0;
+    waterEventTicksRemaining = 0;
+
+    log.info("Calcified Rocks AFK Timer stopped");
+}
 
     @Subscribe
     public void onStatChanged(StatChanged event)
