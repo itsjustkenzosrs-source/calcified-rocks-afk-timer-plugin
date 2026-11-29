@@ -1,5 +1,5 @@
 
-package com.example;
+package com.kenzos.calcifiedrocksafktimer;
 
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
