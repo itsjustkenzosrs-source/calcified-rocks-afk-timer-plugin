@@ -6,6 +6,8 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.RenderingHints;
 
 import javax.inject.Inject;
@@ -28,7 +30,7 @@ public class CalcifiedRocksOverlay extends Overlay
     private final Client client;
     private final CalcifiedRocksPlugin plugin;
     private final CalcifiedRocksConfig config;
-
+private boolean mouseOverClient;
     @Inject
     public CalcifiedRocksOverlay(
         Client client,
