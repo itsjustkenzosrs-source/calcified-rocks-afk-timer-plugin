@@ -184,14 +184,6 @@ if (rockTimers.containsKey(rockLocation))
             log.info("Calcified rock water event detected");
         }
     }
-
-    @Subscribe
-public void onGameObjectSpawned(GameObjectSpawned event)
-{
-    GameObject rock = event.getGameObject();
-
-    if (!isCalcifiedRock(rock.getId()))
-    {
        
 @Subscribe
 public void onGameObjectSpawned(GameObjectSpawned event)
