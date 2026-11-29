@@ -1,5 +1,5 @@
 
-package com.example;
+package com.kenzos.calcifiedrocksafktimer;
 
 import java.awt.AlphaComposite;
 import java.awt.Color;
