@@ -1,4 +1,3 @@
-
 package com.kenzos.calcifiedrocksafktimer;
 
 import java.awt.AlphaComposite;
@@ -164,7 +163,7 @@ public class CalcifiedRocksOverlay extends Overlay
         String title = "✦ CALCIFIED ROCKS ✦";
         int titleWidth = g.getFontMetrics().stringWidth(title);
 
-        g.drawString(title, centerX - titleWidth / 2, centerY - 48);
+        g.drawString(title, centerX - titleWidth / 2, centerY - 65);
 
         g.setFont(new Font("SansSerif", Font.BOLD, 48));
         g.setColor(PALE_PINK);
@@ -175,7 +174,7 @@ public class CalcifiedRocksOverlay extends Overlay
         g.drawString(
             countdown,
             centerX - countdownWidth / 2,
-            centerY + 8
+            centerY - 9
         );
 
         g.setFont(new Font("SansSerif", Font.PLAIN, 15));
@@ -187,12 +186,24 @@ public class CalcifiedRocksOverlay extends Overlay
         g.drawString(
             subtitle,
             centerX - subtitleWidth / 2,
-            centerY + 34
+            centerY + 17
+        );
+
+        g.setFont(new Font("SansSerif", Font.BOLD, 20));
+        g.setColor(PALE_PINK);
+
+        String xpText = plugin.formatMiningXpPerHour();
+        int xpWidth = g.getFontMetrics().stringWidth(xpText);
+
+        g.drawString(
+            xpText,
+            centerX - xpWidth / 2,
+            centerY + 55
         );
 
         if (showWaterAlert)
         {
-            drawWaterCountdown(g, centerX, centerY + 78);
+            drawWaterCountdown(g, centerX, centerY + 100);
         }
     }
 
