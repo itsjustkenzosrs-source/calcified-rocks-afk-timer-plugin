@@ -192,22 +192,17 @@ public void onGameObjectSpawned(GameObjectSpawned event)
 
     if (!isCalcifiedRock(rock.getId()))
     {
-        return;
-    }
+       
 @Subscribe
-public void onDecorativeObjectSpawned(DecorativeObjectSpawned event)
+public void onGameObjectSpawned(GameObjectSpawned event)
 {
-    if (!isInCamTorum())
+    GameObject rock = event.getGameObject();
+
+    if (!isCalcifiedRock(rock.getId()))
     {
         return;
     }
 
-    if (event.getDecorativeObject().getId() == WATER_STREAM_OBJECT_ID)
-    {
-        waterEventTicksRemaining = WATER_EVENT_TICKS;
-        log.info("Calcified rock water stream detected");
-    }
-}
     Point min = rock.getSceneMinLocation();
     Point max = rock.getSceneMaxLocation();
 
@@ -253,12 +248,28 @@ public void onGameObjectDespawned(GameObjectDespawned event)
     }
 }
 
+
 private boolean isCalcifiedRock(int objectId)
 {
     return objectId == 51485
         || objectId == 51487
         || objectId == 51491;
 }
+    @Subscribe
+public void onDecorativeObjectSpawned(DecorativeObjectSpawned event)
+{
+    if (!isInCamTorum())
+    {
+        return;
+    }
+
+    if (event.getDecorativeObject().getId() == WATER_STREAM_OBJECT_ID)
+    {
+        waterEventTicksRemaining = WATER_EVENT_TICKS;
+        log.info("Calcified rock water stream detected");
+    }
+}
+@Subscribe
 public void onGameTick(GameTick event)
 {
     if (!isInCamTorum())
