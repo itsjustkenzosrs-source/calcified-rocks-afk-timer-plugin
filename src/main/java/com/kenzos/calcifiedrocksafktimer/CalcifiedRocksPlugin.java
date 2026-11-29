@@ -2,8 +2,11 @@
 package com.kenzos.calcifiedrocksafktimer;
 
 import com.google.inject.Provides;
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -36,23 +39,21 @@ import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
+import net.runelite.client.ui.overlay.infobox.InfoBoxManager;
 
 @Slf4j
-@PluginDescriptor(
-    name = "Calcified Rocks AFK Timer"
-)
+@PluginDescriptor(name = "Calcified Rocks AFK Timer")
 public class CalcifiedRocksPlugin extends Plugin
 {
     private static final int CAM_TORUM_REGION = 6037;
     private static final int WATER_EVENT_TICKS = 50;
+    private static final int MINING_GRACE_TICKS = 3;
 
     private static final String WATER_MESSAGE =
         "Some cracks around the cave begin to ooze water";
 
     private static final Set<Integer> ROCK_IDS = Set.of(
-        51485,
-        51487,
-        51491
+        51485, 51487, 51491
     );
 
     private static final Set<Integer> MINING_ANIMATIONS = Set.of(
@@ -87,6 +88,9 @@ public class CalcifiedRocksPlugin extends Plugin
     private OverlayManager overlayManager;
 
     @Inject
+    private InfoBoxManager infoBoxManager;
+
+    @Inject
     private CalcifiedRocksOverlay overlay;
 
     @Inject
@@ -98,33 +102,60 @@ public class CalcifiedRocksPlugin extends Plugin
     private final Set<CalcifiedRockTimer> rockTimers =
         new HashSet<>();
 
+    private CalcifiedRocksInfoBox miningInfoBox;
+    private CalcifiedRocksInfoBox waterInfoBox;
+
+    private boolean miningInfoBoxAdded;
+    private boolean waterInfoBoxAdded;
+    private boolean mouseOverClient;
+    private boolean activelyMining;
+    private boolean sceneStateSynchronized;
+
+    private int miningGraceTicks;
+    private int waterEventTicksRemaining;
+
     private final MouseAdapter mouseListener = new MouseAdapter()
     {
         @Override
         public void mouseEntered(MouseEvent event)
         {
+            mouseOverClient = true;
             overlay.setMouseOverClient(true);
         }
 
         @Override
         public void mouseExited(MouseEvent event)
         {
+            mouseOverClient = false;
             overlay.setMouseOverClient(false);
         }
     };
-
-    private int waterEventTicksRemaining;
-    private boolean activelyMining;
-    private boolean sceneStateSynchronized;
 
     @Override
     protected void startUp()
     {
         waterEventTicksRemaining = 0;
+        miningGraceTicks = 0;
         activelyMining = false;
         sceneStateSynchronized = false;
 
-        overlay.setMouseOverClient(client.getCanvas().getMousePosition() != null);
+        mouseOverClient = client.getCanvas().getMousePosition() != null;
+        overlay.setMouseOverClient(mouseOverClient);
+
+        miningInfoBox = new CalcifiedRocksInfoBox(
+            createInfoBoxImage(new Color(210, 145, 190)),
+            this,
+            "70s",
+            new Color(245, 205, 230)
+        );
+
+        waterInfoBox = new CalcifiedRocksInfoBox(
+            createInfoBoxImage(new Color(100, 190, 255)),
+            this,
+            "30s",
+            new Color(170, 220, 255)
+        );
+
         client.getCanvas().addMouseListener(mouseListener);
 
         overlayManager.add(overlay);
@@ -141,14 +172,114 @@ public class CalcifiedRocksPlugin extends Plugin
         overlayManager.remove(overlay);
         overlayManager.remove(worldOverlay);
 
+        removeMiningInfoBox();
+        removeWaterInfoBox();
+
+        miningInfoBox = null;
+        waterInfoBox = null;
+
         rocksByTile.clear();
         rockTimers.clear();
 
         waterEventTicksRemaining = 0;
+        miningGraceTicks = 0;
         activelyMining = false;
+        mouseOverClient = false;
         sceneStateSynchronized = false;
 
         log.info("Calcified Rocks AFK Timer stopped");
+    }
+
+    private BufferedImage createInfoBoxImage(Color color)
+    {
+        BufferedImage image = new BufferedImage(
+            24, 24, BufferedImage.TYPE_INT_ARGB
+        );
+
+        Graphics2D graphics = image.createGraphics();
+
+        try
+        {
+            graphics.setColor(color);
+            graphics.fillOval(3, 3, 18, 18);
+
+            graphics.setColor(Color.WHITE);
+            graphics.drawOval(3, 3, 18, 18);
+        }
+        finally
+        {
+            graphics.dispose();
+        }
+
+        return image;
+    }
+
+    private void updateInfoBoxes()
+    {
+        boolean showMining =
+            config.miningInfobox() &&
+            mouseOverClient &&
+            activelyMining &&
+            isInCamTorum() &&
+            getCurrentRockTimer() != null &&
+            !getCurrentRockTimer().isExpired();
+
+        boolean showWater =
+            config.waterInfobox() &&
+            mouseOverClient &&
+            isWaterEventActive();
+
+        if (showMining)
+        {
+            miningInfoBox.setText(
+                getRockSecondsRemaining() + "s"
+            );
+
+            if (!miningInfoBoxAdded)
+            {
+                infoBoxManager.addInfoBox(miningInfoBox);
+                miningInfoBoxAdded = true;
+            }
+        }
+        else
+        {
+            removeMiningInfoBox();
+        }
+
+        if (showWater)
+        {
+            waterInfoBox.setText(
+                getWaterEventSecondsRemaining() + "s"
+            );
+
+            if (!waterInfoBoxAdded)
+            {
+                infoBoxManager.addInfoBox(waterInfoBox);
+                waterInfoBoxAdded = true;
+            }
+        }
+        else
+        {
+            removeWaterInfoBox();
+        }
+    }
+
+    private void removeMiningInfoBox()
+    {
+        if (miningInfoBoxAdded && miningInfoBox != null)
+        {
+            infoBoxManager.removeInfoBox(miningInfoBox);
+            miningInfoBoxAdded = false;
+        }
+    }
+
+    private void removeWaterInfoBox()
+    {
+        if (waterInfoBoxAdded && waterInfoBox != null)
+        {
+            infoBoxManager.removeInfoBox(waterInfoBox);
+            waterInfoBoxAdded = false;
+        }
     }
 
     @Subscribe
@@ -156,12 +287,10 @@ public class CalcifiedRocksPlugin extends Plugin
     {
         GameObject rock = event.getGameObject();
 
-        if (!ROCK_IDS.contains(rock.getId()))
+        if (ROCK_IDS.contains(rock.getId()))
         {
-            return;
+            trackRock(rock);
         }
-
-        trackRock(rock);
     }
 
     private void trackRock(GameObject rock)
@@ -286,9 +415,7 @@ public class CalcifiedRocksPlugin extends Plugin
 
         for (CalcifiedRockTimer timer : removedTimers)
         {
-            boolean stillTracked = rocksByTile.containsValue(timer);
-
-            if (!stillTracked)
+            if (!rocksByTile.containsValue(timer))
             {
                 rockTimers.remove(timer);
             }
@@ -310,9 +437,12 @@ public class CalcifiedRocksPlugin extends Plugin
             return;
         }
 
-        activelyMining =
-            isInCamTorum() &&
-            MINING_ANIMATIONS.contains(player.getAnimation());
+        if (isInCamTorum() &&
+            MINING_ANIMATIONS.contains(player.getAnimation()))
+        {
+            miningGraceTicks = MINING_GRACE_TICKS;
+            activelyMining = true;
+        }
     }
 
     @Subscribe
@@ -356,9 +486,13 @@ public class CalcifiedRocksPlugin extends Plugin
         {
             rocksByTile.clear();
             rockTimers.clear();
+
             activelyMining = false;
+            miningGraceTicks = 0;
             waterEventTicksRemaining = 0;
             sceneStateSynchronized = false;
+
+            updateInfoBoxes();
             return;
         }
 
@@ -379,9 +513,19 @@ public class CalcifiedRocksPlugin extends Plugin
 
         Player player = client.getLocalPlayer();
 
-        activelyMining =
-            player != null &&
-            MINING_ANIMATIONS.contains(player.getAnimation());
+        if (player != null &&
+            MINING_ANIMATIONS.contains(player.getAnimation()))
+        {
+            miningGraceTicks = MINING_GRACE_TICKS;
+        }
+        else if (miningGraceTicks > 0)
+        {
+            miningGraceTicks--;
+        }
+
+        activelyMining = miningGraceTicks > 0;
+
+        updateInfoBoxes();
     }
 
     @Subscribe
@@ -393,8 +537,12 @@ public class CalcifiedRocksPlugin extends Plugin
             rockTimers.clear();
 
             waterEventTicksRemaining = 0;
+            miningGraceTicks = 0;
             activelyMining = false;
             sceneStateSynchronized = false;
+
+            removeMiningInfoBox();
+            removeWaterInfoBox();
         }
     }
 
