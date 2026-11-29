@@ -9,11 +9,13 @@ public class CalcifiedRockTimer
 
     private final WorldPoint location;
     private int ticksRemaining;
+    private boolean started;
 
     public CalcifiedRockTimer(WorldPoint location)
     {
         this.location = location;
         this.ticksRemaining = DEFAULT_TICKS;
+        this.started = false;
     }
 
     public WorldPoint getLocation()
@@ -31,16 +33,26 @@ public class CalcifiedRockTimer
         return (ticksRemaining * 600 + 999) / 1000;
     }
 
+    public void start()
+    {
+        started = true;
+    }
+
     public void tick()
     {
-        if (ticksRemaining > 0)
+        if (started && ticksRemaining > 0)
         {
             ticksRemaining--;
         }
     }
 
+    public boolean isStarted()
+    {
+        return started;
+    }
+
     public boolean isExpired()
     {
-        return ticksRemaining <= 0;
+        return !started || ticksRemaining <= 0;
     }
 }
