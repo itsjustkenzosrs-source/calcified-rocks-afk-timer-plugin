@@ -56,6 +56,23 @@ protected void startUp()
     rockTicksRemaining = 0;
     waterEventTicksRemaining = 0;
 
+    mouseListener = new MouseAdapter()
+    {
+        @Override
+        public void mouseEntered(MouseEvent event)
+        {
+            overlay.setMouseOverClient(true);
+        }
+
+        @Override
+        public void mouseExited(MouseEvent event)
+        {
+            overlay.setMouseOverClient(false);
+        }
+    };
+
+    client.getCanvas().addMouseListener(mouseListener);
+
     overlayManager.add(overlay);
 
     log.info("Calcified Rocks AFK Timer started");
