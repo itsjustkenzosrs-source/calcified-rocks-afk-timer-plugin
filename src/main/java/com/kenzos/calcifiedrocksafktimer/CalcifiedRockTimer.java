@@ -35,6 +35,11 @@ public class CalcifiedRockTimer
 
     public void start()
     {
+        if (!started || ticksRemaining <= 0)
+        {
+            ticksRemaining = DEFAULT_TICKS;
+        }
+
         started = true;
     }
 
