@@ -133,6 +133,39 @@ protected void shutDown()
     }
 
     @Subscribe
+    @Subscribe
+public void onGameObjectSpawned(GameObjectSpawned event)
+{
+    GameObject rock = event.getGameObject();
+
+    if (isCalcifiedRock(rock.getId()))
+    {
+        WorldPoint location = rock.getWorldLocation();
+
+        if (location != null && location.getRegionID() == CAM_TORUM_REGION)
+        {
+            rockTimers.putIfAbsent(location, 0);
+        }
+    }
+}
+
+@Subscribe
+public void onGameObjectDespawned(GameObjectDespawned event)
+{
+    GameObject rock = event.getGameObject();
+
+    if (isCalcifiedRock(rock.getId()))
+    {
+        rockTimers.remove(rock.getWorldLocation());
+    }
+}
+
+private boolean isCalcifiedRock(int objectId)
+{
+    return objectId == 51485
+        || objectId == 51487
+        || objectId == 51491;
+}
     public void onGameTick(GameTick event)
     {
         if (rockTicksRemaining > 0)
