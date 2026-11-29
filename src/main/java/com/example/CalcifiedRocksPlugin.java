@@ -166,18 +166,22 @@ private boolean isCalcifiedRock(int objectId)
         || objectId == 51487
         || objectId == 51491;
 }
-    public void onGameTick(GameTick event)
+public void onGameTick(GameTick event)
+{
+    if (rockTicksRemaining > 0)
     {
-        if (rockTicksRemaining > 0)
-        {
-            rockTicksRemaining--;
-        }
-
-        if (waterEventTicksRemaining > 0)
-        {
-            waterEventTicksRemaining--;
-        }
+        rockTicksRemaining--;
     }
+
+    if (waterEventTicksRemaining > 0)
+    {
+        waterEventTicksRemaining--;
+    }
+
+    rockTimers.replaceAll((location, ticks) ->
+        ticks > 0 ? ticks - 1 : 0
+    );
+}
 
     @Subscribe
     public void onGameStateChanged(GameStateChanged event)
