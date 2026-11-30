@@ -127,6 +127,7 @@ public class CalcifiedRocksPlugin extends Plugin
     private long miningSessionStartMillis;
 
     private int lastKnownBoneShardCount;
+    private boolean boneShardCountInitialized;
     private int boneShardsCollected;
     private int boneShardsPerHour;
     private long boneShardSessionStartMillis;
@@ -423,7 +424,8 @@ public class CalcifiedRocksPlugin extends Plugin
         boneShardsCollected = 0;
         boneShardsPerHour = 0;
         boneShardSessionStartMillis = 0;
-        lastKnownBoneShardCount = getCurrentBoneShardCount();
+        lastKnownBoneShardCount = 0;
+        boneShardCountInitialized = false;
     }
 
     public String formatBoneShardsPerHour()
@@ -687,6 +689,14 @@ public class CalcifiedRocksPlugin extends Plugin
         }
 
         int currentCount = event.getItemContainer().count(BLESSED_BONE_SHARDS_ID);
+
+        if (!boneShardCountInitialized)
+        {
+            lastKnownBoneShardCount = currentCount;
+            boneShardCountInitialized = true;
+            return;
+        }
+
         int gained = currentCount - lastKnownBoneShardCount;
         lastKnownBoneShardCount = currentCount;
 
