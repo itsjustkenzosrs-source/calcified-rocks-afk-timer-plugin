@@ -804,7 +804,7 @@ public class CalcifiedRocksPlugin extends Plugin
             floatingWindow = new CalcifiedRocksFloatingWindow();
         }
 
-        boolean inMiningArea = isInCamTorum();
+        boolean inMiningArea = client.getGameState() == GameState.LOGGED_IN && isInCamTorum();
         CalcifiedRockTimer currentTimer = inMiningArea ? getCurrentRockTimer() : null;
         boolean timerStarted = currentTimer != null && currentTimer.isStarted();
 
@@ -840,6 +840,8 @@ public class CalcifiedRocksPlugin extends Plugin
             removeXpInfoBox();
             removeBoneShardInfoBox();
         }
+
+        updateFloatingWindow();
     }
 
     private CalcifiedRockTimer findRockInFrontOfPlayer(Player player)
