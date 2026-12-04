@@ -5,8 +5,6 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -52,7 +50,7 @@ public class CalcifiedRocksFloatingWindow
         }
 
         frame = new JFrame("Calcified Rocks AFK Timer");
-        frame.setDefaultCloseOperation(JFrame.HIDE_ON_CLOSE);
+        frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         frame.setAlwaysOnTop(true);
         frame.setMinimumSize(new Dimension(260, 190));
         frame.setSize(300, 220);
@@ -99,15 +97,6 @@ public class CalcifiedRocksFloatingWindow
         content.add(details, BorderLayout.SOUTH);
 
         frame.setContentPane(content);
-        frame.addWindowListener(new WindowAdapter()
-        {
-            @Override
-            public void windowClosing(WindowEvent event)
-            {
-                stopFlashing();
-            }
-        });
-
         flashTimer = new Timer(450, event -> {
             alertVisible = !alertVisible;
             statusPanel.setBackground(alertVisible ? ALERT : PANEL);
