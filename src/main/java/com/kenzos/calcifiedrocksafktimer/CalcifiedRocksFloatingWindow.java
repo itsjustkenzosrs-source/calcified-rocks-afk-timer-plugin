@@ -132,16 +132,16 @@ public class CalcifiedRocksFloatingWindow
                 countdownLabel.setForeground(TEXT);
                 stopFlashing();
             }
-            else if (!activelyMining)
+            else if (!hasCurrentRock)
             {
-                statusLabel.setText("Ready when you are");
+                statusLabel.setText("Waiting for a rock");
                 countdownLabel.setText("--");
                 countdownLabel.setForeground(TEXT);
                 stopFlashing();
             }
-            else if (!hasCurrentRock)
+            else if (!activelyMining)
             {
-                statusLabel.setText("Waiting for a rock");
+                statusLabel.setText("Ready when you are");
                 countdownLabel.setText("--");
                 countdownLabel.setForeground(TEXT);
                 stopFlashing();
