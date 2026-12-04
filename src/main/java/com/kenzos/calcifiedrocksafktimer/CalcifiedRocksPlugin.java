@@ -110,6 +110,7 @@ public class CalcifiedRocksPlugin extends Plugin
     private CalcifiedRocksInfoBox xpInfoBox;
     private CalcifiedRocksInfoBox boneShardInfoBox;
     private CalcifiedRocksFloatingWindow floatingWindow;
+    private boolean floatingWindowDismissed;
 
     private boolean miningInfoBoxAdded;
     private boolean waterInfoBoxAdded;
@@ -796,6 +797,20 @@ public class CalcifiedRocksPlugin extends Plugin
                 floatingWindow.dispose();
                 floatingWindow = null;
             }
+
+            floatingWindowDismissed = false;
+            return;
+        }
+
+        if (floatingWindow != null && floatingWindow.isClosedByUser())
+        {
+            floatingWindow.dispose();
+            floatingWindow = null;
+            floatingWindowDismissed = true;
+        }
+
+        if (floatingWindowDismissed)
+        {
             return;
         }
 
