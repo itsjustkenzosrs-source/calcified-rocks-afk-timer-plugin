@@ -89,6 +89,16 @@ public interface CalcifiedRocksConfig extends Config
     }
 
     @ConfigItem(
+        keyName = "floatingDesktopTimer",
+        name = "External floating timer",
+        description = "Show a movable, always-on-top desktop timer window with a red flash when the rock timer expires"
+    )
+    default boolean floatingDesktopTimer()
+    {
+        return false;
+    }
+
+    @ConfigItem(
         keyName = "hideOnHover",
         name = "Switch display on mouse hover",
         description = "Automatically switch from the screen overlay to infoboxes when the mouse enters RuneLite"

@@ -109,6 +109,7 @@ public class CalcifiedRocksPlugin extends Plugin
     private CalcifiedRocksInfoBox waterInfoBox;
     private CalcifiedRocksInfoBox xpInfoBox;
     private CalcifiedRocksInfoBox boneShardInfoBox;
+    private CalcifiedRocksFloatingWindow floatingWindow;
 
     private boolean miningInfoBoxAdded;
     private boolean waterInfoBoxAdded;
@@ -206,6 +207,12 @@ public class CalcifiedRocksPlugin extends Plugin
     protected void shutDown()
     {
         client.getCanvas().removeMouseListener(mouseListener);
+
+        if (floatingWindow != null)
+        {
+            floatingWindow.dispose();
+            floatingWindow = null;
+        }
 
         overlayManager.remove(overlay);
         overlayManager.remove(worldOverlay);
@@ -741,6 +748,7 @@ public class CalcifiedRocksPlugin extends Plugin
             resetMiningXpSession();
             resetBoneShardSession();
             updateInfoBoxes();
+            updateFloatingWindow();
             return;
         }
 
@@ -776,6 +784,39 @@ public class CalcifiedRocksPlugin extends Plugin
         updateMiningXpRate();
         updateBoneShardRate();
         updateInfoBoxes();
+        updateFloatingWindow();
+    }
+
+    private void updateFloatingWindow()
+    {
+        if (!config.floatingDesktopTimer())
+        {
+            if (floatingWindow != null)
+            {
+                floatingWindow.dispose();
+                floatingWindow = null;
+            }
+            return;
+        }
+
+        if (floatingWindow == null)
+        {
+            floatingWindow = new CalcifiedRocksFloatingWindow();
+        }
+
+        boolean inMiningArea = client.getGameState() == GameState.LOGGED_IN && isInCamTorum();
+        CalcifiedRockTimer currentTimer = inMiningArea ? getCurrentRockTimer() : null;
+        boolean timerStarted = currentTimer != null && currentTimer.isStarted();
+
+        floatingWindow.updateStatus(
+            inMiningArea,
+            timerStarted,
+            currentTimer != null,
+            currentTimer == null ? 0 : currentTimer.getSecondsRemaining(),
+            formatMiningXpPerHour(),
+            formatBoneShardsPerHour(),
+            boneShardsCollected
+        );
     }
 
     @Subscribe
@@ -799,6 +840,8 @@ public class CalcifiedRocksPlugin extends Plugin
             removeXpInfoBox();
             removeBoneShardInfoBox();
         }
+
+        updateFloatingWindow();
     }
 
     private CalcifiedRockTimer findRockInFrontOfPlayer(Player player)
