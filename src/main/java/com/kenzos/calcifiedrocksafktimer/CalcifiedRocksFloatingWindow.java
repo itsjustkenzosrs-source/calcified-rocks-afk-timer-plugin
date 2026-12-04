@@ -5,6 +5,8 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -36,6 +38,7 @@ public class CalcifiedRocksFloatingWindow
     private Timer flashTimer;
     private boolean alertVisible;
     private boolean disposed;
+    private boolean closedByUser;
 
     public CalcifiedRocksFloatingWindow()
     {
@@ -50,7 +53,15 @@ public class CalcifiedRocksFloatingWindow
         }
 
         frame = new JFrame("Calcified Rocks AFK Timer");
-        frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        frame.setDefaultCloseOperation(JFrame.HIDE_ON_CLOSE);
+        frame.addWindowListener(new WindowAdapter()
+        {
+            @Override
+            public void windowClosing(WindowEvent event)
+            {
+                closedByUser = true;
+            }
+        });
         frame.setAlwaysOnTop(true);
         frame.setMinimumSize(new Dimension(260, 190));
         frame.setSize(300, 220);
@@ -105,6 +116,11 @@ public class CalcifiedRocksFloatingWindow
         flashTimer.setRepeats(true);
 
         frame.setVisible(true);
+    }
+
+    public boolean isClosedByUser()
+    {
+        return closedByUser;
     }
 
     public void updateStatus(
