@@ -112,6 +112,7 @@ public class CalcifiedRocksPlugin extends Plugin
     private CalcifiedRocksFloatingWindow floatingWindow;
     private boolean floatingWindowDismissed;
     private boolean waitingForNextRock;
+    private boolean floatingAlertArmed = true;
 
     private boolean miningInfoBoxAdded;
     private boolean waterInfoBoxAdded;
@@ -159,6 +160,7 @@ public class CalcifiedRocksPlugin extends Plugin
         miningGraceTicks = 0;
         activelyMining = false;
         waitingForNextRock = false;
+        floatingAlertArmed = true;
         sceneStateSynchronized = false;
 
         lastMiningXp = client.getSkillExperience(Skill.MINING);
@@ -237,6 +239,7 @@ public class CalcifiedRocksPlugin extends Plugin
         miningGraceTicks = 0;
         activelyMining = false;
         waitingForNextRock = false;
+        floatingAlertArmed = true;
         mouseOverClient = false;
         sceneStateSynchronized = false;
 
@@ -748,6 +751,7 @@ public class CalcifiedRocksPlugin extends Plugin
 
             activelyMining = false;
             waitingForNextRock = false;
+            floatingAlertArmed = true;
             miningGraceTicks = 0;
             waterEventTicksRemaining = 0;
             sceneStateSynchronized = false;
@@ -839,9 +843,14 @@ public class CalcifiedRocksPlugin extends Plugin
         boolean timerStarted = currentTimer != null && currentTimer.isStarted();
         int secondsRemaining = currentTimer == null ? 0 : currentTimer.getSecondsRemaining();
 
-        if (timerStarted && secondsRemaining <= 1)
+        if (timerStarted && secondsRemaining > 1)
+        {
+            floatingAlertArmed = true;
+        }
+        else if (timerStarted && secondsRemaining <= 1 && floatingAlertArmed)
         {
             waitingForNextRock = true;
+            floatingAlertArmed = false;
         }
 
         floatingWindow.updateStatus(
@@ -869,6 +878,7 @@ public class CalcifiedRocksPlugin extends Plugin
             miningGraceTicks = 0;
             activelyMining = false;
             waitingForNextRock = false;
+            floatingAlertArmed = true;
             sceneStateSynchronized = false;
 
             resetMiningXpSession();
