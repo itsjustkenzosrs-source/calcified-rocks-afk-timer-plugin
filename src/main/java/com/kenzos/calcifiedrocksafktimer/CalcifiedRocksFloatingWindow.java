@@ -205,7 +205,7 @@ public class CalcifiedRocksFloatingWindow
             }
             else if (alertActive)
             {
-                statusLabel.setText("GET READY — CLICK NEXT ROCK");
+                statusLabel.setText("NEXT ROCK");
                 countdownLabel.setText(secondsRemaining <= 0 ? "NOW" : "1s");
                 startFlashing();
             }
