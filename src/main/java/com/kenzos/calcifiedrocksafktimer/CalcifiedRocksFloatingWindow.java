@@ -2,12 +2,15 @@ package com.kenzos.calcifiedrocksafktimer;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
+import java.awt.Point;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -53,15 +56,8 @@ public class CalcifiedRocksFloatingWindow
         }
 
         frame = new JFrame("Calcified Rocks AFK Timer");
-        frame.setDefaultCloseOperation(JFrame.HIDE_ON_CLOSE);
-        frame.addWindowListener(new WindowAdapter()
-        {
-            @Override
-            public void windowClosing(WindowEvent event)
-            {
-                closedByUser = true;
-            }
-        });
+        frame.setUndecorated(true);
+        frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         frame.setAlwaysOnTop(true);
         frame.setMinimumSize(new Dimension(260, 190));
         frame.setSize(300, 220);
@@ -71,9 +67,54 @@ public class CalcifiedRocksFloatingWindow
         statusPanel.setBackground(PANEL);
         statusPanel.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
 
-        JLabel title = new JLabel("✦ CALCIFIED ROCKS ✦", SwingConstants.CENTER);
+        JLabel title = new JLabel("✦ CALCIFIED ROCKS ✦");
         title.setForeground(PINK);
-        title.setFont(new Font("Serif", Font.BOLD, 18));
+        title.setFont(new Font("Serif", Font.BOLD, 15));
+
+        JButton closeButton = new JButton("×");
+        closeButton.setForeground(MUTED);
+        closeButton.setBackground(PANEL);
+        closeButton.setFont(new Font("SansSerif", Font.BOLD, 20));
+        closeButton.setBorder(BorderFactory.createEmptyBorder(0, 8, 2, 8));
+        closeButton.setFocusPainted(false);
+        closeButton.setContentAreaFilled(false);
+        closeButton.setToolTipText("Close timer");
+        closeButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        closeButton.addActionListener(event -> {
+            closedByUser = true;
+            frame.setVisible(false);
+        });
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(PANEL);
+        header.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 2));
+        header.add(title, BorderLayout.CENTER);
+        header.add(closeButton, BorderLayout.EAST);
+
+        Point[] dragOffset = new Point[1];
+        MouseAdapter dragHandler = new MouseAdapter()
+        {
+            @Override
+            public void mousePressed(MouseEvent event)
+            {
+                dragOffset[0] = event.getPoint();
+            }
+
+            @Override
+            public void mouseDragged(MouseEvent event)
+            {
+                if (dragOffset[0] != null)
+                {
+                    Point location = frame.getLocation();
+                    frame.setLocation(
+                        location.x + event.getX() - dragOffset[0].x,
+                        location.y + event.getY() - dragOffset[0].y
+                    );
+                }
+            }
+        };
+        header.addMouseListener(dragHandler);
+        header.addMouseMotionListener(dragHandler);
 
         statusLabel = new JLabel("Waiting for Calcified Rocks...", SwingConstants.CENTER);
         statusLabel.setForeground(MUTED);
@@ -97,7 +138,7 @@ public class CalcifiedRocksFloatingWindow
         details.add(xpLabel);
         details.add(shardsLabel);
 
-        statusPanel.add(title, BorderLayout.NORTH);
+        statusPanel.add(header, BorderLayout.NORTH);
         statusPanel.add(countdownLabel, BorderLayout.CENTER);
         statusPanel.add(statusLabel, BorderLayout.SOUTH);
 
@@ -162,10 +203,10 @@ public class CalcifiedRocksFloatingWindow
                 countdownLabel.setForeground(TEXT);
                 stopFlashing();
             }
-            else if (secondsRemaining <= 0)
+            else if (secondsRemaining <= 1)
             {
-                statusLabel.setText("CLICK NEXT ROCK");
-                countdownLabel.setText("NOW");
+                statusLabel.setText("GET READY — CLICK NEXT ROCK");
+                countdownLabel.setText(secondsRemaining <= 0 ? "NOW" : "1s");
                 startFlashing();
             }
             else
