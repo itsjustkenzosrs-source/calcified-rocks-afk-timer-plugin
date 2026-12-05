@@ -650,6 +650,7 @@ public class CalcifiedRocksPlugin extends Plugin
         {
             miningGraceTicks = MINING_GRACE_TICKS;
             activelyMining = true;
+            waitingForNextRock = false;
         }
     }
 
