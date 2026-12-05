@@ -111,6 +111,7 @@ public class CalcifiedRocksPlugin extends Plugin
     private CalcifiedRocksInfoBox boneShardInfoBox;
     private CalcifiedRocksFloatingWindow floatingWindow;
     private boolean floatingWindowDismissed;
+    private boolean waitingForNextRock;
 
     private boolean miningInfoBoxAdded;
     private boolean waterInfoBoxAdded;
@@ -157,6 +158,7 @@ public class CalcifiedRocksPlugin extends Plugin
         waterEventTicksRemaining = 0;
         miningGraceTicks = 0;
         activelyMining = false;
+        waitingForNextRock = false;
         sceneStateSynchronized = false;
 
         lastMiningXp = client.getSkillExperience(Skill.MINING);
@@ -234,6 +236,7 @@ public class CalcifiedRocksPlugin extends Plugin
         waterEventTicksRemaining = 0;
         miningGraceTicks = 0;
         activelyMining = false;
+        waitingForNextRock = false;
         mouseOverClient = false;
         sceneStateSynchronized = false;
 
@@ -684,6 +687,7 @@ public class CalcifiedRocksPlugin extends Plugin
         if (timer != null)
         {
             timer.start();
+            waitingForNextRock = false;
         }
     }
 
@@ -742,6 +746,7 @@ public class CalcifiedRocksPlugin extends Plugin
             rockTimers.clear();
 
             activelyMining = false;
+            waitingForNextRock = false;
             miningGraceTicks = 0;
             waterEventTicksRemaining = 0;
             sceneStateSynchronized = false;
@@ -831,12 +836,19 @@ public class CalcifiedRocksPlugin extends Plugin
 
         CalcifiedRockTimer currentTimer = getCurrentRockTimer();
         boolean timerStarted = currentTimer != null && currentTimer.isStarted();
+        int secondsRemaining = currentTimer == null ? 0 : currentTimer.getSecondsRemaining();
+
+        if (timerStarted && secondsRemaining <= 1)
+        {
+            waitingForNextRock = true;
+        }
 
         floatingWindow.updateStatus(
             inMiningArea,
             timerStarted,
             currentTimer != null,
-            currentTimer == null ? 0 : currentTimer.getSecondsRemaining(),
+            waitingForNextRock,
+            secondsRemaining,
             formatMiningXpPerHour(),
             formatBoneShardsPerHour(),
             boneShardsCollected
@@ -855,6 +867,7 @@ public class CalcifiedRocksPlugin extends Plugin
             waterEventTicksRemaining = 0;
             miningGraceTicks = 0;
             activelyMining = false;
+            waitingForNextRock = false;
             sceneStateSynchronized = false;
 
             resetMiningXpSession();
