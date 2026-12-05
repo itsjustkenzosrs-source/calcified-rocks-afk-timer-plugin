@@ -2,11 +2,11 @@ package com.kenzos.calcifiedrocksafktimer;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.Point;
-import java.awt.Cursor;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.BorderFactory;
@@ -205,8 +205,8 @@ public class CalcifiedRocksFloatingWindow
             }
             else if (secondsRemaining <= 1)
             {
-                statusLabel.setText("CLICK NEXT ROCK");
-                countdownLabel.setText("NOW");
+                statusLabel.setText("GET READY — CLICK NEXT ROCK");
+                countdownLabel.setText(secondsRemaining <= 0 ? "NOW" : "1s");
                 startFlashing();
             }
             else
