@@ -40,8 +40,8 @@ public class CalcifiedRocksFloatingWindow
     private JLabel shardsLabel;
     private Timer flashTimer;
     private boolean alertVisible;
-    private boolean disposed;
-    private boolean closedByUser;
+    private volatile boolean disposed;
+    private volatile boolean closedByUser;
 
     public CalcifiedRocksFloatingWindow()
     {
@@ -75,9 +75,12 @@ public class CalcifiedRocksFloatingWindow
         closeButton.setForeground(MUTED);
         closeButton.setBackground(PANEL);
         closeButton.setFont(new Font("SansSerif", Font.BOLD, 20));
-        closeButton.setBorder(BorderFactory.createEmptyBorder(0, 8, 2, 8));
+        closeButton.setPreferredSize(new Dimension(32, 28));
+        closeButton.setMinimumSize(new Dimension(32, 28));
+        closeButton.setBorderPainted(false);
         closeButton.setFocusPainted(false);
-        closeButton.setContentAreaFilled(false);
+        closeButton.setContentAreaFilled(true);
+        closeButton.setOpaque(true);
         closeButton.setToolTipText("Close timer");
         closeButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         closeButton.addActionListener(event -> {
@@ -162,6 +165,16 @@ public class CalcifiedRocksFloatingWindow
     public boolean isClosedByUser()
     {
         return closedByUser;
+    }
+
+    public void setVisible(boolean visible)
+    {
+        SwingUtilities.invokeLater(() -> {
+            if (!disposed && frame != null && !closedByUser)
+            {
+                frame.setVisible(visible);
+            }
+        });
     }
 
     public void updateStatus(
