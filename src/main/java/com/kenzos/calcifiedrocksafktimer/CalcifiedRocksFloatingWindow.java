@@ -179,8 +179,9 @@ public class CalcifiedRocksFloatingWindow
 
     public void updateStatus(
         boolean inMiningArea,
-        boolean activelyMining,
+        boolean timerStarted,
         boolean hasCurrentRock,
+        boolean alertActive,
         int secondsRemaining,
         String xpRate,
         String shardRate,
@@ -202,6 +203,12 @@ public class CalcifiedRocksFloatingWindow
                 countdownLabel.setForeground(TEXT);
                 stopFlashing();
             }
+            else if (alertActive)
+            {
+                statusLabel.setText("GET READY — CLICK NEXT ROCK");
+                countdownLabel.setText(secondsRemaining <= 0 ? "NOW" : "1s");
+                startFlashing();
+            }
             else if (!hasCurrentRock)
             {
                 statusLabel.setText("Waiting for a rock");
@@ -209,18 +216,12 @@ public class CalcifiedRocksFloatingWindow
                 countdownLabel.setForeground(TEXT);
                 stopFlashing();
             }
-            else if (!activelyMining)
+            else if (!timerStarted)
             {
                 statusLabel.setText("Ready when you are");
                 countdownLabel.setText("--");
                 countdownLabel.setForeground(TEXT);
                 stopFlashing();
-            }
-            else if (secondsRemaining <= 1)
-            {
-                statusLabel.setText("GET READY — CLICK NEXT ROCK");
-                countdownLabel.setText(secondsRemaining <= 0 ? "NOW" : "1s");
-                startFlashing();
             }
             else
             {
