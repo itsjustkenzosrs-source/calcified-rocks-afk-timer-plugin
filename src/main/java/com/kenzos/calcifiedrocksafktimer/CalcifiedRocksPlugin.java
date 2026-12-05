@@ -814,13 +814,22 @@ public class CalcifiedRocksPlugin extends Plugin
             return;
         }
 
+        boolean inMiningArea = client.getGameState() == GameState.LOGGED_IN && isInCamTorum();
+        if (!inMiningArea)
+        {
+            if (floatingWindow != null)
+            {
+                floatingWindow.setVisible(false);
+            }
+            return;
+        }
+
         if (floatingWindow == null)
         {
             floatingWindow = new CalcifiedRocksFloatingWindow();
         }
 
-        boolean inMiningArea = client.getGameState() == GameState.LOGGED_IN && isInCamTorum();
-        CalcifiedRockTimer currentTimer = inMiningArea ? getCurrentRockTimer() : null;
+        CalcifiedRockTimer currentTimer = getCurrentRockTimer();
         boolean timerStarted = currentTimer != null && currentTimer.isStarted();
 
         floatingWindow.updateStatus(
@@ -832,6 +841,7 @@ public class CalcifiedRocksPlugin extends Plugin
             formatBoneShardsPerHour(),
             boneShardsCollected
         );
+        floatingWindow.setVisible(true);
     }
 
     @Subscribe
